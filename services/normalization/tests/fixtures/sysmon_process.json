@@ -1,0 +1,12 @@
+{
+  "EventID": 1,
+  "UtcTime": "2025-06-01 14:23:05.442",
+  "Computer": "WIN-FILESERVER01",
+  "User": "ACME\\jsmith",
+  "Image": "C:\\Windows\\System32\\cmd.exe",
+  "CommandLine": "cmd.exe /c whoami /all",
+  "ProcessId": "4812",
+  "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  "ParentProcessId": "3120",
+  "Hashes": "MD5=A1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6,SHA256=1111111111111111111111111111111111111111111111111111111111111111"
+}

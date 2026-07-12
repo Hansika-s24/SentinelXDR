@@ -1,0 +1,11 @@
+{
+  "timestamp": "2024-03-01T10:25:44.000Z",
+  "agent": { "name": "web01", "ip": "10.0.0.20" },
+  "rule": {
+    "level": 10,
+    "description": "sshd: Multiple authentication failures from same source",
+    "groups": ["syslog", "sshd", "authentication_failures"],
+    "mitre": { "id": ["T1110"], "tactic": ["Credential Access"] }
+  },
+  "data": { "srcip": "203.0.113.9", "srcuser": "root" }
+}

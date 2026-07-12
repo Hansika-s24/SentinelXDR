@@ -1,0 +1,15 @@
+{
+  "timestamp": "2025-06-01T14:22:31.123456+0000",
+  "event_type": "alert",
+  "src_ip": "185.220.101.45",
+  "src_port": 51234,
+  "dest_ip": "10.0.0.15",
+  "dest_port": 445,
+  "proto": "TCP",
+  "app_proto": "smb",
+  "alert": {
+    "signature": "ET EXPLOIT Possible ETERNALBLUE MS17-010 Echo Response",
+    "category": "A Network Trojan was detected",
+    "severity": 1
+  }
+}

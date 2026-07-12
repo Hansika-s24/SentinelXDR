@@ -1,0 +1,71 @@
+# SentinelXDR correlation rules (declarative detection-as-code).
+# Each rule groups matching events into a Signal. Add coverage by adding a
+# document here — no code changes. Fields: id, title, severity, mitre[],
+# group_by (host|dedup_key|dest_ip|src_ip|actor), threshold, match{...}.
+
+- id: R001-malicious-outbound
+  title: "Outbound connection to known-malicious infrastructure"
+  severity: high
+  mitre: ["T1071"]            # Application Layer Protocol (C2)
+  group_by: src_ip           # the internal host reaching out
+  threshold: 1
+  match:
+    tags_all: ["intel:malicious"]
+
+- id: R002-ids-alert-burst
+  title: "Repeated IDS alerts against a single destination"
+  severity: medium
+  mitre: ["T1046"]            # Network Service Discovery
+  group_by: dest_ip
+  threshold: 3
+  match:
+    category: ["intrusion_detection"]
+
+- id: R003-suspicious-powershell
+  title: "Suspicious PowerShell / script execution"
+  severity: high
+  mitre: ["T1059.001"]       # PowerShell
+  group_by: host
+  threshold: 1
+  match:
+    category: ["process"]
+    message_contains: "powershell"
+
+- id: R004-auth-bruteforce
+  title: "Authentication brute force"
+  severity: high
+  mitre: ["T1110"]           # Brute Force
+  group_by: actor
+  threshold: 5
+  match:
+    category: ["authentication"]
+
+- id: R005-exploited-cve
+  title: "Activity referencing an actively-exploited CVE"
+  severity: critical
+  mitre: ["T1190"]           # Exploit Public-Facing Application
+  group_by: dest_ip
+  threshold: 1
+  match:
+    tags_any: ["intel:malicious"]
+    message_contains: "CVE-"
+
+- id: R006-wazuh-threat
+  title: "High-severity endpoint threat (Wazuh)"
+  severity: high
+  mitre: []                  # carried by the source event's own ATT&CK IDs
+  group_by: host
+  threshold: 1
+  match:
+    source: ["wazuh"]
+    min_severity: high
+
+- id: R007-high-severity-ids
+  title: "High-severity IDS alert"
+  severity: high
+  mitre: ["T1071"]           # C2 / exploit traffic flagged by the network sensor
+  group_by: dest_ip
+  threshold: 1
+  match:
+    category: ["intrusion_detection"]
+    min_severity: high

@@ -1,0 +1,196 @@
+# SentinelXDR — Phase 1 compose.
+# Brings up the shared infra (Postgres, Redis) plus the normalization service.
+# Subsequent phases add enrichment, correlation, incident, soar, gateway, and
+# the React frontend as additional services on this same network.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: sentinel
+      POSTGRES_DB: sentinel
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  normalization:
+    build:
+      context: .
+      dockerfile: services/normalization/Dockerfile
+    environment:
+      SENTINEL_ENVIRONMENT: development
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_POSTGRES_DSN: postgresql+asyncpg://sentinel:sentinel@postgres:5432/sentinel
+    ports:
+      - "8001:8001"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  # Phase 2 — unified threat-intel client layer. Provider keys are optional;
+  # anything unset simply disables that provider (see .env.example).
+  intel:
+    build:
+      context: .
+      dockerfile: services/intel/Dockerfile
+    environment:
+      SENTINEL_ENVIRONMENT: development
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_VIRUSTOTAL_API_KEY: ${SENTINEL_VIRUSTOTAL_API_KEY:-}
+      SENTINEL_ABUSEIPDB_API_KEY: ${SENTINEL_ABUSEIPDB_API_KEY:-}
+      SENTINEL_OTX_API_KEY: ${SENTINEL_OTX_API_KEY:-}
+      SENTINEL_THREATFOX_AUTH_KEY: ${SENTINEL_THREATFOX_AUTH_KEY:-}
+      SENTINEL_GREYNOISE_API_KEY: ${SENTINEL_GREYNOISE_API_KEY:-}
+      SENTINEL_NVD_API_KEY: ${SENTINEL_NVD_API_KEY:-}
+    ports:
+      - "8002:8002"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # Phase 2 — enriches events with intel verdicts + GeoIP. Mount a GeoLite2
+  # database at ./data to enable geo lookups (optional).
+  enrichment:
+    build:
+      context: .
+      dockerfile: services/enrichment/Dockerfile
+    environment:
+      SENTINEL_ENVIRONMENT: development
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_INTEL_SERVICE_URL: http://intel:8002
+      SENTINEL_GEOIP_DB_PATH: /data/GeoLite2-Country.mmdb
+    ports:
+      - "8003:8003"
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      intel:
+        condition: service_started
+
+  # Phase 3 — correlation: dedup, YAML rules, transparent risk score, MITRE map.
+  correlation:
+    build:
+      context: .
+      dockerfile: services/correlation/Dockerfile
+    environment:
+      SENTINEL_ENVIRONMENT: development
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8004:8004"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # Phase 3 — incident: creation, timeline, asset inventory (Postgres + Alembic).
+  incident:
+    build:
+      context: .
+      dockerfile: services/incident/Dockerfile
+    environment:
+      SENTINEL_ENVIRONMENT: development
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_POSTGRES_DSN: postgresql+asyncpg://sentinel:sentinel@postgres:5432/sentinel
+      SENTINEL_THEHIVE_SYNC_ENABLED: ${SENTINEL_THEHIVE_SYNC_ENABLED:-false}
+      SENTINEL_THEHIVE_URL: ${SENTINEL_THEHIVE_URL:-}
+      SENTINEL_THEHIVE_API_KEY: ${SENTINEL_THEHIVE_API_KEY:-}
+    ports:
+      - "8005:8005"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  # Phase 4 — SOAR playbook engine. SAFE BY DEFAULT: all actions dry-run unless
+  # SENTINEL_SOAR_ACTIONS_ENABLED=true (and destructive ones need their own flag).
+  soar:
+    build:
+      context: .
+      dockerfile: services/soar/Dockerfile
+    environment:
+      SENTINEL_ENVIRONMENT: development
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_POSTGRES_DSN: postgresql+asyncpg://sentinel:sentinel@postgres:5432/sentinel
+      SENTINEL_SOAR_ACTIONS_ENABLED: ${SENTINEL_SOAR_ACTIONS_ENABLED:-false}
+      SENTINEL_DISCORD_WEBHOOK_URL: ${SENTINEL_DISCORD_WEBHOOK_URL:-}
+      SENTINEL_SLACK_WEBHOOK_URL: ${SENTINEL_SLACK_WEBHOOK_URL:-}
+    ports:
+      - "8006:8006"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  # Phase 4 — AI analyst. Falls back to a templated report when Ollama is absent,
+  # so it works with no model. Point it at your Ollama to get real summaries.
+  ai-analyst:
+    build:
+      context: .
+      dockerfile: services/ai-analyst/Dockerfile
+    environment:
+      SENTINEL_ENVIRONMENT: development
+      SENTINEL_OLLAMA_URL: ${SENTINEL_OLLAMA_URL:-http://ollama:11434}
+      SENTINEL_OLLAMA_MODEL: ${SENTINEL_OLLAMA_MODEL:-llama3}
+    ports:
+      - "8007:8007"
+
+  # Phase 5 — executive PDF reporting (WeasyPrint).
+  reporting:
+    build:
+      context: .
+      dockerfile: services/reporting/Dockerfile
+    environment:
+      SENTINEL_ENVIRONMENT: development
+    ports:
+      - "8008:8008"
+
+  # Phase 5 — aggregating backend-for-frontend (JWT + CORS + WebSocket feed).
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    environment:
+      SENTINEL_ENVIRONMENT: development
+      SENTINEL_REDIS_URL: redis://redis:6379/0
+      SENTINEL_JWT_SECRET: ${SENTINEL_JWT_SECRET:-change-me-in-production-with-a-32b-min-secret}
+      SENTINEL_ADMIN_PASSWORD: ${SENTINEL_ADMIN_PASSWORD:-sentinel}
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # Phase 5 — React dashboard (nginx serves the SPA + proxies /api to the gateway).
+  frontend:
+    build:
+      context: services/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  pgdata:

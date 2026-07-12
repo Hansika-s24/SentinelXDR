@@ -1,0 +1,16 @@
+# SentinelXDR lab detection rules — simulated malicious traffic patterns.
+#
+# These fire on requests the bundled attacker container generates, so Suricata
+# produces real alerts with NO external dependencies (fully offline). Each maps
+# to a recognizable attack technique.
+#
+# priority:1 -> our normalizer maps to HIGH severity (triggers an incident);
+# priority:2 -> MEDIUM.
+
+alert http any any -> any any (msg:"SENTINELXDR Simulated C2 beacon"; flow:established,to_server; http.method; content:"GET"; http.uri; content:"/c2/beacon"; classtype:trojan-activity; priority:1; sid:9000001; rev:1;)
+
+alert http any any -> any any (msg:"SENTINELXDR Log4Shell exploit attempt (CVE-2021-44228)"; flow:established,to_server; http.header; content:"jndi|3a|ldap"; nocase; classtype:web-application-attack; priority:1; sid:9000002; rev:1;)
+
+alert http any any -> any any (msg:"SENTINELXDR EICAR test file request"; flow:established,to_server; http.uri; content:"eicar"; nocase; classtype:trojan-activity; priority:2; sid:9000003; rev:1;)
+
+alert dns any any -> any any (msg:"SENTINELXDR DNS query for known-bad domain"; dns.query; content:"evil.example.com"; nocase; classtype:bad-unknown; priority:2; sid:9000004; rev:1;)

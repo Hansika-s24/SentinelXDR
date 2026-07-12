@@ -1,0 +1,15 @@
+{
+  "timestamp": "2024-03-01T10:20:11.000Z",
+  "event_type": "alert",
+  "src_ip": "10.0.0.15",
+  "src_port": 49512,
+  "dest_ip": "45.155.205.233",
+  "dest_port": 443,
+  "proto": "TCP",
+  "app_proto": "tls",
+  "alert": {
+    "signature": "ET MALWARE Cobalt Strike Beacon Observed",
+    "category": "A Network Trojan was detected",
+    "severity": 1
+  }
+}

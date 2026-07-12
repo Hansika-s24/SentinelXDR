@@ -1,0 +1,11 @@
+{
+  "timestamp": "2025-06-01T14:25:10.000+0000",
+  "rule": {
+    "level": 10,
+    "description": "Multiple authentication failures followed by success",
+    "groups": ["authentication_failures", "authentication_success"],
+    "mitre": { "id": ["T1110"], "tactic": ["Credential Access"] }
+  },
+  "agent": { "name": "WIN-FILESERVER01", "ip": "10.0.0.15" },
+  "data": { "srcuser": "jsmith", "srcip": "185.220.101.45" }
+}

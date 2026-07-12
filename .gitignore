@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+node_modules/
+
+# runtime data (sensor logs, GeoIP db) — not source
+lab/suricata/logs/
+data/*.mmdb
+*.log

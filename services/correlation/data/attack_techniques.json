@@ -1,0 +1,22 @@
+{
+  "T1071": {"name": "Application Layer Protocol", "tactic": "command-and-control"},
+  "T1071.001": {"name": "Web Protocols", "tactic": "command-and-control"},
+  "T1046": {"name": "Network Service Discovery", "tactic": "discovery"},
+  "T1059": {"name": "Command and Scripting Interpreter", "tactic": "execution"},
+  "T1059.001": {"name": "PowerShell", "tactic": "execution"},
+  "T1059.003": {"name": "Windows Command Shell", "tactic": "execution"},
+  "T1110": {"name": "Brute Force", "tactic": "credential-access"},
+  "T1190": {"name": "Exploit Public-Facing Application", "tactic": "initial-access"},
+  "T1566": {"name": "Phishing", "tactic": "initial-access"},
+  "T1204": {"name": "User Execution", "tactic": "execution"},
+  "T1055": {"name": "Process Injection", "tactic": "defense-evasion"},
+  "T1053": {"name": "Scheduled Task/Job", "tactic": "execution"},
+  "T1547": {"name": "Boot or Logon Autostart Execution", "tactic": "persistence"},
+  "T1021": {"name": "Remote Services", "tactic": "lateral-movement"},
+  "T1486": {"name": "Data Encrypted for Impact", "tactic": "impact"},
+  "T1048": {"name": "Exfiltration Over Alternative Protocol", "tactic": "exfiltration"},
+  "T1105": {"name": "Ingress Tool Transfer", "tactic": "command-and-control"},
+  "T1218": {"name": "System Binary Proxy Execution", "tactic": "defense-evasion"},
+  "T1003": {"name": "OS Credential Dumping", "tactic": "credential-access"},
+  "T1082": {"name": "System Information Discovery", "tactic": "discovery"}
+}

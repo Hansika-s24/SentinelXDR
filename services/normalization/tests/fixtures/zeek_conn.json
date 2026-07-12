@@ -1,0 +1,12 @@
+{
+  "ts": 1717251785.512,
+  "id.orig_h": "10.0.0.15",
+  "id.orig_p": 49820,
+  "id.resp_h": "203.0.113.77",
+  "id.resp_p": 443,
+  "proto": "tcp",
+  "service": "ssl",
+  "conn_state": "SF",
+  "orig_bytes": 5120,
+  "resp_bytes": 81920
+}

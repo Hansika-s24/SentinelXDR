@@ -1,0 +1,16 @@
+# Repo-root tooling config (shared by all packages).
+[tool.ruff]
+line-length = 90
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = [
+    # B008: FastAPI's Depends() in argument defaults is the framework's
+    # documented dependency-injection idiom, not an accidental call.
+    "B008",
+    # UP042: `str, Enum` is intentional — it gives us JSON-serializable enums
+    # with custom methods (Severity.score / __lt__) that pydantic v2 handles
+    # cleanly across versions.
+    "UP042",
+]

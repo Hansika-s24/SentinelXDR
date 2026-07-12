@@ -1,0 +1,35 @@
+# SentinelXDR SOAR playbooks (declarative: condition -> ordered actions).
+# REMEMBER: every action is dry-run unless SENTINEL_SOAR_ACTIONS_ENABLED=true,
+# and destructive actions (block_ip, run_query, create_case) ALSO need their own
+# SENTINEL_ENABLE_* flag. Out of the box nothing fires for real.
+
+- id: PB001-notify-high-risk
+  title: "Notify on any high-risk incident"
+  condition:
+    min_risk: 70
+  actions:
+    - type: notify_discord
+    - type: notify_slack
+
+- id: PB002-contain-malicious-c2
+  title: "Contain confirmed malicious C2"
+  condition:
+    min_risk: 80
+    severity_in: [high, critical]
+    tags_any: ["intel:malicious"]
+  actions:
+    - type: notify_discord
+    - type: create_case          # destructive-gated
+    - type: block_ip             # destructive-gated; blocks first IP observable
+    - type: shuffle_trigger
+
+- id: PB003-triage-critical-host
+  title: "Deep triage on critical-host compromise"
+  condition:
+    min_risk: 85
+    severity_in: [critical]
+  actions:
+    - type: run_query            # destructive-gated (Velociraptor)
+      params:
+        query: "SELECT * FROM pslist()"
+    - type: notify_email
